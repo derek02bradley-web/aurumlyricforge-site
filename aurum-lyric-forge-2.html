@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AURUM — AI Lyric Forge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════ RESET & ROOT ═══════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --black:   #070500;
+  --b1:      #0c0a03;
+  --b2:      #110f06;
+  --b3:      #181509;
+  --b4:      #201c0c;
+  --b5:      #2a2510;
+  --gold:    #c9a227;
+  --gold-l:  #e8c547;
+  --gold-xl: #f5da80;
+  --gold-d:  #8a6f1a;
+  --gold-xd: #4e3d09;
+  --cream:   #ecdcb4;
+  --cr-dim:  #a8966a;
+  --cr-mute: #605440;
+  --border:  rgba(201,162,39,0.18);
+  --bord-hi: rgba(201,162,39,0.45);
+  --glow:    rgba(201,162,39,0.07);
+  --glow-hi: rgba(201,162,39,0.14);
+  --fd: 'Cinzel Decorative',serif;
+  --fh: 'Cinzel',serif;
+  --fb: 'Cormorant Garamond',serif;
+  --fm: 'JetBrains Mono',monospace;
+  --sw: 370px;
+  --r: 3px;
+}
+html{height:100%}
+body{
+  background:var(--black);
+  color:var(--cream);
+  font-family:var(--fb);
+  font-size:16px;
+  min-height:100vh;
+  overflow-x:hidden;
+  position:relative;
+}
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background:
+    radial-gradient(ellipse 60% 50% at 15% 20%, rgba(201,162,39,0.04) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 40% at 85% 75%, rgba(201,162,39,0.03) 0%, transparent 70%);
+  pointer-events:none;z-index:0;
+}
+
+/* ═══════════════ SCROLLBAR ═══════════════ */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--b1)}
+::-webkit-scrollbar-thumb{background:var(--gold-d);border-radius:2px}
+::-webkit-scrollbar-thumb:hover{background:var(--gold)}
+
+/* ═══════════════ HEADER ═══════════════ */
+header{
+  position:sticky;top:0;z-index:200;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 28px;height:66px;
+  background:linear-gradient(180deg,rgba(7,5,0,0.99) 0%,rgba(7,5,0,0.96) 100%);
+  border-bottom:1px solid var(--border);
+  backdrop-filter:blur(20px);
+}
+.hdr-left{display:flex;align-items:center;gap:16px}
+.hdr-logo{
+  font-family:var(--fd);font-size:21px;font-weight:900;
+  background:linear-gradient(120deg,#5c4a0f 0%,#c9a227 25%,#f5da80 45%,#e8c547 55%,#c9a227 70%,#5c4a0f 100%);
+  background-size:250% auto;
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;animation:shimmer 5s linear infinite;
+  letter-spacing:.12em;
+}
+.hdr-sep{width:1px;height:28px;background:var(--border)}
+.hdr-sub{
+  font-family:var(--fh);font-size:9.5px;letter-spacing:.35em;
+  color:var(--gold-d);text-transform:uppercase;line-height:1;
+}
+.hdr-tagline{font-family:var(--fb);font-size:12px;font-style:italic;color:var(--cr-mute);display:none}
+.hdr-right{display:flex;align-items:center;gap:10px}
+.badge{
+  font-family:var(--fm);font-size:9px;letter-spacing:.1em;
+  color:var(--gold-d);border:1px solid var(--gold-xd);
+  padding:3px 8px;border-radius:2px;background:rgba(201,162,39,0.04);
+}
+@keyframes shimmer{0%{background-position:0 center}100%{background-position:250% center}}
+
+/* ═══════════════ LAYOUT ═══════════════ */
+.app{
+  display:flex;
+  height:calc(100vh - 66px);
+  position:relative;z-index:1;
+}
+
+/* ═══════════════ SIDEBAR ═══════════════ */
+.sidebar{
+  width:var(--sw);flex-shrink:0;
+  height:100%;overflow-y:auto;
+  border-right:1px solid var(--border);
+  background:linear-gradient(180deg,var(--b1) 0%,var(--black) 100%);
+  padding:18px 16px 30px;
+  display:flex;flex-direction:column;gap:14px;
+}
+
+/* ═══════════════ PANEL CARD ═══════════════ */
+.card{
+  background:var(--b2);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:15px 14px;
+  position:relative;
+}
+.card::before,.card::after{content:'';position:absolute;width:9px;height:9px}
+.card::before{top:-1px;left:-1px;border-top:1.5px solid var(--gold);border-left:1.5px solid var(--gold)}
+.card::after{bottom:-1px;right:-1px;border-bottom:1.5px solid var(--gold);border-right:1.5px solid var(--gold)}
+.card:hover{border-color:rgba(201,162,39,0.28);transition:border-color .3s}
+
+.section-lbl{
+  font-family:var(--fh);font-size:9px;font-weight:700;
+  letter-spacing:.35em;color:var(--gold);text-transform:uppercase;
+  margin-bottom:11px;display:flex;align-items:center;gap:8px;
+}
+.section-lbl::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* ═══════════════ GENRE ═══════════════ */
+.genre-cats{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.genre-cat{
+  font-family:var(--fm);font-size:8.5px;letter-spacing:.08em;
+  padding:3px 7px;border:1px solid var(--border);border-radius:2px;
+  background:transparent;color:var(--cr-mute);cursor:pointer;
+  transition:all .2s;text-transform:uppercase;
+}
+.genre-cat:hover{color:var(--gold-l);border-color:var(--gold-d)}
+.genre-cat.act{background:var(--gold-xd);border-color:var(--gold);color:var(--gold-l)}
+
+.genre-grid{
+  display:flex;flex-wrap:wrap;gap:5px;
+  max-height:148px;overflow-y:auto;
+  padding-right:2px;
+}
+.gpill{
+  font-family:var(--fh);font-size:10px;
+  padding:4px 9px;border:1px solid var(--border);
+  background:transparent;color:var(--cr-dim);
+  cursor:pointer;border-radius:2px;transition:all .18s;
+  letter-spacing:.04em;white-space:nowrap;
+}
+.gpill:hover{border-color:var(--gold-d);color:var(--cream);background:var(--glow)}
+.gpill.sel{
+  background:linear-gradient(135deg,rgba(78,61,9,.8) 0%,rgba(201,162,39,.18) 100%);
+  border-color:var(--gold);color:var(--gold-l);
+  box-shadow:0 0 10px rgba(201,162,39,.18);
+}
+
+/* ═══════════════ BPM ═══════════════ */
+.bpm-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px}
+.bpm-num{font-family:var(--fm);font-size:30px;font-weight:300;color:var(--gold);line-height:1}
+.bpm-unit{font-family:var(--fm);font-size:10px;color:var(--gold-d);letter-spacing:.08em;margin-left:3px}
+.bpm-lbl{font-family:var(--fh);font-size:10px;color:var(--cr-dim);letter-spacing:.18em}
+
+input[type=range]{
+  -webkit-appearance:none;appearance:none;
+  width:100%;height:2px;outline:none;cursor:pointer;
+  border-radius:2px;
+  background:linear-gradient(90deg,var(--gold) var(--pct,50%),var(--b5) var(--pct,50%));
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;
+  width:13px;height:13px;background:var(--gold);
+  border-radius:50%;cursor:pointer;
+  box-shadow:0 0 8px rgba(201,162,39,.45);
+  transition:transform .12s,box-shadow .12s;
+}
+input[type=range]::-webkit-slider-thumb:hover{
+  transform:scale(1.35);box-shadow:0 0 18px rgba(201,162,39,.7);
+}
+.range-labs{display:flex;justify-content:space-between;margin-top:4px}
+.range-labs span{font-family:var(--fm);font-size:8px;color:var(--cr-mute);letter-spacing:.04em}
+
+/* ═══════════════ MOOD ═══════════════ */
+.mood-grid{display:flex;flex-wrap:wrap;gap:5px}
+.mpill{
+  font-family:var(--fh);font-size:9.5px;
+  padding:4px 8px;border:1px solid var(--border);
+  background:transparent;color:var(--cr-mute);
+  cursor:pointer;border-radius:2px;transition:all .18s;
+  letter-spacing:.05em;
+}
+.mpill:hover{border-color:var(--gold-d);color:var(--cream)}
+.mpill.sel{
+  background:rgba(201,162,39,.13);
+  border-color:var(--gold);color:var(--gold-l);
+}
+
+/* ═══════════════ SELECTS ═══════════════ */
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
+.field:last-child{margin-bottom:0}
+.flbl{
+  font-family:var(--fh);font-size:8.5px;letter-spacing:.25em;
+  color:var(--cr-dim);text-transform:uppercase;
+}
+select{
+  width:100%;background:var(--b3);
+  border:1px solid var(--border);color:var(--cream);
+  font-family:var(--fh);font-size:11px;
+  padding:8px 28px 8px 10px;border-radius:2px;
+  outline:none;cursor:pointer;
+  appearance:none;-webkit-appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='5'%3E%3Cpath d='M0 0l4.5 5L9 0z' fill='%23c9a227'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 10px center;
+  letter-spacing:.04em;transition:border-color .2s;
+}
+select:hover{border-color:var(--gold-d)}
+select:focus{border-color:var(--gold);box-shadow:0 0 0 2px var(--glow-hi)}
+select option{background:var(--b2)}
+
+/* ═══════════════ ADVANCED PANEL ═══════════════ */
+.adv-toggle{
+  display:flex;align-items:center;justify-content:space-between;
+  cursor:pointer;padding:11px 14px;
+  background:var(--b2);border:1px solid var(--border);
+  border-radius:var(--r);transition:border-color .2s;
+  position:relative;
+}
+.adv-toggle::before,.adv-toggle::after{content:'';position:absolute;width:7px;height:7px}
+.adv-toggle::before{top:-1px;left:-1px;border-top:1.5px solid var(--gold-d);border-left:1.5px solid var(--gold-d)}
+.adv-toggle::after{bottom:-1px;right:-1px;border-bottom:1.5px solid var(--gold-d);border-right:1.5px solid var(--gold-d)}
+.adv-toggle:hover{border-color:var(--gold-d)}
+.adv-lbl{font-family:var(--fh);font-size:9px;letter-spacing:.3em;color:var(--gold);text-transform:uppercase}
+.adv-chev{color:var(--gold-d);font-size:11px;transition:transform .3s;display:inline-block}
+.adv-chev.open{transform:rotate(180deg)}
+
+.adv-body{
+  display:none;flex-direction:column;gap:13px;
+  padding:15px 14px;
+  background:var(--b2);border:1px solid var(--border);border-top:none;
+  border-radius:0 0 var(--r) var(--r);
+}
+.adv-body.open{display:flex}
+
+.sld-row{display:flex;flex-direction:column;gap:6px}
+.sld-hdr{display:flex;justify-content:space-between;align-items:center}
+.sld-name{font-family:var(--fh);font-size:8.5px;letter-spacing:.2em;color:var(--cr-dim);text-transform:uppercase}
+.sld-val{font-family:var(--fm);font-size:10px;color:var(--gold)}
+
+/* Toggle */
+.tog-row{display:flex;justify-content:space-between;align-items:center}
+.tog-lbl{font-family:var(--fh);font-size:10px;letter-spacing:.06em;color:var(--cr-dim)}
+.toggle{position:relative;width:34px;height:17px}
+.toggle input{opacity:0;width:0;height:0}
+.tog-sl{
+  position:absolute;inset:0;
+  background:var(--b4);border:1px solid var(--border);
+  border-radius:17px;cursor:pointer;transition:all .3s;
+}
+.tog-sl::before{
+  content:'';position:absolute;
+  height:11px;width:11px;left:2px;top:2px;
+  background:var(--cr-mute);border-radius:50%;transition:all .3s;
+}
+.toggle input:checked + .tog-sl{background:rgba(201,162,39,.18);border-color:var(--gold)}
+.toggle input:checked + .tog-sl::before{transform:translateX(17px);background:var(--gold)}
+
+/* ═══════════════ MAIN FORGE ═══════════════ */
+.forge{
+  flex:1;height:100%;overflow-y:auto;
+  padding:22px 22px 40px;
+  display:flex;flex-direction:column;gap:16px;
+}
+
+/* Config chips bar */
+.chips-bar{
+  display:flex;flex-wrap:wrap;gap:6px;
+  padding:11px 14px;
+  background:var(--b2);border:1px solid var(--border);
+  border-radius:var(--r);
+}
+.chip{
+  display:flex;align-items:center;gap:4px;
+  font-family:var(--fm);font-size:9px;
+  color:var(--cr-mute);background:var(--b3);
+  border:1px solid var(--border);padding:3px 8px;border-radius:2px;
+  letter-spacing:.04em;
+}
+.chip em{color:var(--gold);font-style:normal}
+
+/* Prompt box */
+.prompt-card{
+  background:var(--b2);border:1px solid var(--border);
+  border-radius:var(--r);padding:18px;position:relative;
+}
+.prompt-card::before,.prompt-card::after{content:'';position:absolute;width:10px;height:10px}
+.prompt-card::before{top:-1px;left:-1px;border-top:1.5px solid var(--gold);border-left:1.5px solid var(--gold)}
+.prompt-card::after{bottom:-1px;right:-1px;border-bottom:1.5px solid var(--gold);border-right:1.5px solid var(--gold)}
+.prompt-card:focus-within{border-color:rgba(201,162,39,.4)}
+.prompt-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:11px}
+.prompt-lbl{font-family:var(--fh);font-size:9px;letter-spacing:.35em;color:var(--gold);text-transform:uppercase}
+.prompt-cnt{font-family:var(--fm);font-size:10px;color:var(--cr-mute)}
+textarea{
+  width:100%;min-height:148px;background:transparent;
+  border:none;outline:none;color:var(--cream);
+  font-family:var(--fb);font-size:16px;line-height:1.75;
+  resize:vertical;caret-color:var(--gold);
+}
+textarea::placeholder{color:var(--cr-mute);font-style:italic}
+
+/* ═══════════════ GENERATE BUTTON ═══════════════ */
+.gen-btn{
+  width:100%;padding:15px;
+  background:linear-gradient(120deg,var(--gold-xd) 0%,var(--gold-d) 20%,var(--gold) 50%,var(--gold-d) 80%,var(--gold-xd) 100%);
+  background-size:250% auto;
+  border:none;border-radius:var(--r);
+  color:var(--black);
+  font-family:var(--fd);font-size:13px;font-weight:700;
+  letter-spacing:.28em;text-transform:uppercase;
+  cursor:pointer;transition:all .35s;
+  position:relative;overflow:hidden;
+}
+.gen-btn::before{
+  content:'';position:absolute;
+  top:-50%;left:-70%;width:40%;height:200%;
+  background:rgba(255,255,255,.12);
+  transform:skewX(-22deg);transition:left .7s;
+}
+.gen-btn:not(:disabled):hover{
+  background-position:right center;
+  box-shadow:0 0 50px rgba(201,162,39,.4),0 0 100px rgba(201,162,39,.12);
+  transform:translateY(-1px);
+}
+.gen-btn:not(:disabled):hover::before{left:130%}
+.gen-btn:active:not(:disabled){transform:translateY(0)}
+.gen-btn:disabled{opacity:.55;cursor:not-allowed;transform:none!important}
+
+/* Wave loader inside button */
+.wave{display:flex;align-items:center;justify-content:center;gap:5px;height:18px}
+.wb{width:3px;height:100%;background:var(--black);border-radius:2px;animation:wav 1s ease-in-out infinite}
+.wb:nth-child(2){animation-delay:.1s}.wb:nth-child(3){animation-delay:.2s}
+.wb:nth-child(4){animation-delay:.3s}.wb:nth-child(5){animation-delay:.4s}
+@keyframes wav{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+
+/* ═══════════════ OUTPUT ═══════════════ */
+.out-card{
+  background:var(--b2);border:1px solid var(--border);
+  border-radius:var(--r);overflow:hidden;
+  position:relative;
+}
+.out-card::before,.out-card::after{content:'';position:absolute;width:10px;height:10px;z-index:1}
+.out-card::before{top:-1px;left:-1px;border-top:1.5px solid var(--gold);border-left:1.5px solid var(--gold)}
+.out-card::after{bottom:-1px;right:-1px;border-bottom:1.5px solid var(--gold);border-right:1.5px solid var(--gold)}
+
+.out-hdr{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:13px 18px;border-bottom:1px solid var(--border);
+  background:var(--b3);
+}
+.out-lbl{font-family:var(--fh);font-size:9px;letter-spacing:.35em;color:var(--gold);text-transform:uppercase}
+.out-actions{display:flex;gap:6px}
+.act-btn{
+  font-family:var(--fm);font-size:9px;letter-spacing:.1em;
+  padding:4px 11px;background:transparent;
+  border:1px solid var(--border);color:var(--cr-dim);
+  cursor:pointer;border-radius:2px;transition:all .2s;text-transform:uppercase;
+}
+.act-btn:hover{border-color:var(--gold);color:var(--gold);background:var(--glow)}
+
+.out-body{padding:24px;min-height:180px}
+
+/* Placeholder */
+.out-ph{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:48px 24px;gap:14px;text-align:center;
+}
+.ph-icon{font-size:38px;opacity:.2;animation:pulse 3s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.15}50%{opacity:.28}}
+.ph-txt{
+  font-family:var(--fb);font-size:15px;font-style:italic;
+  color:var(--cr-mute);max-width:320px;line-height:1.7;
+}
+.ph-txt strong{color:var(--cr-dim);font-style:normal}
+
+/* Skeleton */
+.skel{display:flex;flex-direction:column;gap:9px;padding:6px 0}
+.skel-ln{
+  height:13px;border-radius:2px;
+  background:linear-gradient(90deg,var(--b3) 0%,var(--b4) 50%,var(--b3) 100%);
+  background-size:300% auto;animation:sk 1.6s linear infinite;
+}
+@keyframes sk{0%{background-position:100% center}100%{background-position:-200% center}}
+
+/* Lyrics */
+.lyrics{
+  font-family:var(--fb);font-size:17px;line-height:1.9;
+  color:var(--cream);white-space:pre-wrap;
+}
+.sec-tag{
+  display:block;
+  font-family:var(--fh);font-size:9px;letter-spacing:.32em;
+  color:var(--gold);text-transform:uppercase;
+  margin:20px 0 7px;padding-left:10px;
+  border-left:2px solid var(--gold);
+}
+.sec-tag:first-child{margin-top:0}
+.lyrics-stream{
+  white-space:pre-wrap;
+  font-family:var(--fb);font-size:17px;line-height:1.9;color:var(--cream);
+}
+
+/* Stats */
+.stats{
+  display:flex;gap:18px;flex-wrap:wrap;
+  padding:10px 18px;border-top:1px solid var(--border);
+  background:var(--b3);
+}
+.stat{display:flex;gap:5px;align-items:center}
+.s-lbl{font-family:var(--fm);font-size:9px;color:var(--cr-mute);letter-spacing:.06em;text-transform:uppercase}
+.s-val{font-family:var(--fm);font-size:9px;color:var(--gold)}
+
+/* ═══════════════ TOAST ═══════════════ */
+.toast{
+  position:fixed;bottom:22px;right:22px;z-index:999;
+  background:var(--b3);border:1px solid var(--gold);
+  color:var(--gold-l);font-family:var(--fh);font-size:11px;letter-spacing:.1em;
+  padding:11px 18px;border-radius:var(--r);
+  box-shadow:0 0 30px rgba(201,162,39,.18);
+  transform:translateY(16px);opacity:0;transition:all .3s;pointer-events:none;
+}
+.toast.show{transform:translateY(0);opacity:1}
+
+/* ═══════════════ ORNAMENT ═══════════════ */
+.orn{display:flex;align-items:center;gap:8px;margin:4px 0}
+.orn-l{flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--gold-d),transparent)}
+.orn-d{width:5px;height:5px;background:var(--gold);transform:rotate(45deg);flex-shrink:0}
+
+/* ═══════════════ RESPONSIVE ═══════════════ */
+@media(max-width:860px){
+  :root{--sw:100%}
+  .app{flex-direction:column;height:auto}
+  .sidebar{height:auto;max-height:none}
+  .forge{height:auto}
+}
+
+/* ═══════════════ API KEY PANEL ═══════════════ */
+.key-btn{cursor:pointer;user-select:none;transition:all .2s;display:flex;align-items:center;gap:5px}
+.key-dot{width:6px;height:6px;border-radius:50%;background:var(--gold-xd);transition:background .3s;flex-shrink:0}
+.key-dot.ok{background:#5cb85c;box-shadow:0 0 6px rgba(92,184,92,.5)}
+.key-btn.ready{border-color:rgba(201,162,39,.45)!important;color:var(--gold-l)!important}
+.key-panel{
+  display:none;position:fixed;top:72px;right:16px;z-index:400;
+  background:var(--b2);border:1px solid var(--gold);
+  border-radius:var(--r);padding:16px 18px 14px;width:340px;
+  box-shadow:0 10px 50px rgba(0,0,0,.8),0 0 20px rgba(201,162,39,.1);
+}
+.key-panel.open{display:block}
+.key-panel-lbl{
+  font-family:var(--fh);font-size:9px;letter-spacing:.3em;
+  color:var(--gold);text-transform:uppercase;margin-bottom:10px;
+}
+.key-inp{
+  width:100%;background:var(--b3);
+  border:1px solid var(--border);color:var(--cream);
+  font-family:var(--fm);font-size:12px;letter-spacing:.05em;
+  padding:9px 10px;border-radius:2px;outline:none;
+  transition:border-color .2s;
+}
+.key-inp:focus{border-color:var(--gold);box-shadow:0 0 0 2px var(--glow-hi)}
+.key-hint{
+  font-family:var(--fm);font-size:9px;color:var(--cr-mute);
+  margin-top:9px;line-height:1.6;
+}
+.key-hint a{color:var(--gold-d);text-decoration:none}
+.key-hint a:hover{color:var(--gold)}
+</style>
+</head>
+<body>
+
+<!-- ═══ HEADER ═══ -->
+<header>
+  <div class="hdr-left">
+    <span class="hdr-logo">AURUM</span>
+    <div class="hdr-sep"></div>
+    <div>
+      <div class="hdr-sub">AI Lyric Forge</div>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <span class="badge">ENGINE v3.0</span>
+    <span class="badge" id="modelBadge">SONNET 4</span>
+    <button class="badge key-btn" id="keyBtn"><span class="key-dot" id="keyDot"></span>API KEY</button>
+  </div>
+</header>
+
+<div class="app">
+
+  <!-- ═══ SIDEBAR ═══ -->
+  <aside class="sidebar" id="sidebar">
+
+    <!-- GENRE -->
+    <div class="card">
+      <div class="section-lbl">Genre Matrix</div>
+      <div class="genre-cats" id="genreCats"></div>
+      <div class="genre-grid" id="genreGrid"></div>
+    </div>
+
+    <!-- TEMPO -->
+    <div class="card">
+      <div class="section-lbl">Tempo</div>
+      <div class="bpm-row">
+        <div>
+          <span class="bpm-num" id="bpmNum">128</span>
+          <span class="bpm-unit">BPM</span>
+        </div>
+        <span class="bpm-lbl" id="bpmLbl">ENERGETIC</span>
+      </div>
+      <input type="range" id="bpmR" min="40" max="220" value="128" step="1">
+      <div class="range-labs">
+        <span>40</span><span>Slow</span><span>Mid</span><span>Fast</span><span>220</span>
+      </div>
+    </div>
+
+    <!-- MOOD -->
+    <div class="card">
+      <div class="section-lbl">Mood &amp; Tone <span style="font-size:8px;color:var(--cr-mute);letter-spacing:.1em;font-family:var(--fm);text-transform:none">(up to 4)</span></div>
+      <div class="mood-grid" id="moodGrid"></div>
+    </div>
+
+    <!-- STRUCTURE -->
+    <div class="card">
+      <div class="section-lbl">Song Anatomy</div>
+      <div class="field">
+        <span class="flbl">Structure</span>
+        <select id="structSel">
+          <option value="verse">Verse Only</option>
+          <option value="standard" selected>Standard — V · C · V · C</option>
+          <option value="full">Full — V · C · V · C · B · C</option>
+          <option value="extended">Extended — V · C · V · C · B · C · Outro</option>
+          <option value="epic">Epic — Intro · V · V · C · V · C · B · C · C · Outro</option>
+          <option value="free">Free-Form</option>
+        </select>
+      </div>
+      <div class="field">
+        <span class="flbl">Rhyme Scheme</span>
+        <select id="rhymeSel">
+          <option value="AABB">AABB — Couplets</option>
+          <option value="ABAB" selected>ABAB — Alternating</option>
+          <option value="ABCB">ABCB — Ballad</option>
+          <option value="ABBA">ABBA — Enclosed</option>
+          <option value="AAAA">AAAA — Monorhyme</option>
+          <option value="ABAC">ABAC — Half Rhyme</option>
+          <option value="free">Free Verse — No Constraint</option>
+          <option value="internal">Internal Rhyme</option>
+          <option value="slant">Slant / Near Rhyme</option>
+          <option value="multi">Multi-Syllabic (Hip-Hop)</option>
+          <option value="triplet">Triplet Flow</option>
+        </select>
+      </div>
+      <div class="field">
+        <span class="flbl">Narrative Perspective</span>
+        <select id="perspSel">
+          <option value="first" selected>1st Person — I / We</option>
+          <option value="second">2nd Person — You</option>
+          <option value="third">3rd Person — He / She / They</option>
+          <option value="shifting">Shifting — Cycles Through All</option>
+          <option value="omniscient">Omniscient Observer</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- ADVANCED ENGINE -->
+    <div>
+      <div class="adv-toggle" id="advToggle">
+        <span class="adv-lbl">⚙ Engine Configuration</span>
+        <span class="adv-chev" id="advChev">▾</span>
+      </div>
+      <div class="adv-body" id="advBody">
+
+        <div class="sld-row">
+          <div class="sld-hdr">
+            <span class="sld-name">Creativity / Temperature</span>
+            <span class="sld-val" id="tempVal">0.85</span>
+          </div>
+          <input type="range" id="tempR" min="0.10" max="1.00" value="0.85" step="0.05">
+          <div class="range-labs"><span>Conservative</span><span>Chaotic</span></div>
+        </div>
+
+        <div class="sld-row">
+          <div class="sld-hdr">
+            <span class="sld-name">Max Output Tokens</span>
+            <span class="sld-val" id="tokVal">2000</span>
+          </div>
+          <input type="range" id="tokR" min="500" max="4000" value="2000" step="100">
+          <div class="range-labs"><span>500</span><span>4000</span></div>
+        </div>
+
+        <div class="field">
+          <span class="flbl">Metaphor Density</span>
+          <select id="metaSel">
+            <option value="literal">Literal — Direct, No Imagery</option>
+            <option value="subtle">Subtle — Understated Hints</option>
+            <option value="moderate" selected>Moderate — Balanced</option>
+            <option value="rich">Rich — Layered Symbolism</option>
+            <option value="abstract">Abstract — Surrealist</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <span class="flbl">Language Intensity</span>
+          <select id="intSel">
+            <option value="clean">Clean — Radio-Safe</option>
+            <option value="mild">Mild — Slight Edge</option>
+            <option value="moderate" selected>Moderate — Authentic</option>
+            <option value="raw">Raw — Unfiltered</option>
+            <option value="uncut">Uncut — No Holds Barred</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <span class="flbl">Imagery Style</span>
+          <select id="imgSel">
+            <option value="urban">Urban — Street-Level</option>
+            <option value="nature">Nature — Elemental</option>
+            <option value="abstract" selected>Abstract — Conceptual</option>
+            <option value="cinematic">Cinematic — Visual Scenes</option>
+            <option value="surreal">Surreal — Dreamlike</option>
+            <option value="mythic">Mythic — Archetypal</option>
+            <option value="industrial">Industrial — Mechanical</option>
+            <option value="cosmic">Cosmic — Universal Scale</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <span class="flbl">Output Length</span>
+          <select id="lenSel">
+            <option value="short">Short — ~30 lines / 1–2 min</option>
+            <option value="medium" selected>Medium — ~60 lines / 3–4 min</option>
+            <option value="long">Long — ~100 lines / 4–6 min</option>
+            <option value="epic">Epic — ~150+ lines / 6+ min</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <span class="flbl">Flow Pattern</span>
+          <select id="flowSel">
+            <option value="auto" selected>Auto — Match Genre</option>
+            <option value="end">End Rhyme Only</option>
+            <option value="compound">Compound Bars (wrap)</option>
+            <option value="doubletime">Double-Time</option>
+            <option value="staccato">Staccato — Short Punches</option>
+            <option value="legato">Legato — Long Phrases</option>
+            <option value="syncopated">Syncopated — Off-Beat</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <span class="flbl">Cultural / Regional Dialect</span>
+          <select id="dialSel">
+            <option value="neutral" selected>Neutral — No dialect</option>
+            <option value="aave">AAVE — African American Vernacular</option>
+            <option value="uk">UK English / British Slang</option>
+            <option value="southern">Southern US</option>
+            <option value="nyc">NYC / New York</option>
+            <option value="la">LA / West Coast</option>
+            <option value="chicago">Chicago / Midwest</option>
+            <option value="london">London Grime / UK Urban</option>
+            <option value="jamaican">Jamaican Patois influence</option>
+            <option value="spanish">Spanglish / Latin flavour</option>
+          </select>
+        </div>
+
+        <div class="orn"><div class="orn-l"></div><div class="orn-d"></div><div class="orn-l"></div></div>
+
+        <div class="tog-row">
+          <span class="tog-lbl">Hook Emphasis</span>
+          <label class="toggle"><input type="checkbox" id="hookT" checked><span class="tog-sl"></span></label>
+        </div>
+        <div class="tog-row">
+          <span class="tog-lbl">Ad-libs &amp; Fills</span>
+          <label class="toggle"><input type="checkbox" id="adlibT"><span class="tog-sl"></span></label>
+        </div>
+        <div class="tog-row">
+          <span class="tog-lbl">Phonetic Stress Guide</span>
+          <label class="toggle"><input type="checkbox" id="phonT"><span class="tog-sl"></span></label>
+        </div>
+        <div class="tog-row">
+          <span class="tog-lbl">Narrative Arc</span>
+          <label class="toggle"><input type="checkbox" id="storyT" checked><span class="tog-sl"></span></label>
+        </div>
+        <div class="tog-row">
+          <span class="tog-lbl">Callback Lines</span>
+          <label class="toggle"><input type="checkbox" id="callbT" checked><span class="tog-sl"></span></label>
+        </div>
+        <div class="tog-row">
+          <span class="tog-lbl">Genre References</span>
+          <label class="toggle"><input type="checkbox" id="refT"><span class="tog-sl"></span></label>
+        </div>
+
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ═══ FORGE PANEL ═══ -->
+  <div class="forge" id="forge">
+
+    <!-- Config chips -->
+    <div class="chips-bar" id="chipsBar">
+      <div class="chip">Genre: <em id="cGenre">Hip-Hop</em></div>
+      <div class="chip">BPM: <em id="cBpm">128</em></div>
+      <div class="chip">Mood: <em id="cMood">Dark</em></div>
+      <div class="chip">Structure: <em id="cStruct">V·C·V·C</em></div>
+      <div class="chip">Rhyme: <em id="cRhyme">ABAB</em></div>
+      <div class="chip">Intensity: <em id="cInt">Moderate</em></div>
+    </div>
+
+    <!-- Prompt -->
+    <div class="prompt-card">
+      <div class="prompt-hdr">
+        <span class="prompt-lbl">◈ Lyric Prompt — Describe Anything</span>
+        <span class="prompt-cnt"><span id="cntNum">0</span> chars</span>
+      </div>
+      <textarea id="promptTA" placeholder="Pour everything in here — scenes, emotions, stories, imagery, themes, references, specific lines you want included, the vibe you're chasing... The more detail you give, the more powerful the output. Thousands of words? Go for it. AURUM reads every word.&#10;&#10;Example: A late-night trap anthem told from the perspective of someone who watched the whole block fall apart — the homies locked up, the girl gone, the corner cold — but they're still standing, not out of pride but out of spite. Reference the smell of blunt smoke and cheap cologne, the sound of a 808 rattling car windows, and end with a moment of unexpected peace watching the sunrise alone..."></textarea>
+    </div>
+
+    <!-- Generate -->
+    <button class="gen-btn" id="genBtn">
+      <span id="btnTxt">⚡ &nbsp; FORGE LYRICS</span>
+    </button>
+
+    <!-- Output -->
+    <div class="out-card" id="outCard">
+      <div class="out-hdr">
+        <span class="out-lbl">◈ Generated Lyrics</span>
+        <div class="out-actions" id="outActions" style="display:none">
+          <button class="act-btn" onclick="copyLyrics()">Copy</button>
+          <button class="act-btn" onclick="dlLyrics()">↓ .txt</button>
+          <button class="act-btn" onclick="doGenerate()">↻ Regen</button>
+        </div>
+      </div>
+      <div class="out-body" id="outBody">
+        <div class="out-ph">
+          <div class="ph-icon">♪</div>
+          <p class="ph-txt">Configure your sound, write your prompt, and let <strong>AURUM</strong> forge your lyrics into gold.</p>
+        </div>
+      </div>
+      <div class="stats" id="statsRow" style="display:none">
+        <div class="stat"><span class="s-lbl">Words</span><span class="s-val" id="sWords">—</span></div>
+        <div class="stat"><span class="s-lbl">Lines</span><span class="s-val" id="sLines">—</span></div>
+        <div class="stat"><span class="s-lbl">Sections</span><span class="s-val" id="sSecs">—</span></div>
+        <div class="stat"><span class="s-lbl">Est. Duration</span><span class="s-val" id="sDur">—</span></div>
+        <div class="stat"><span class="s-lbl">Rhyme Scheme</span><span class="s-val" id="sRhyme">—</span></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="key-panel" id="keyPanel">
+  <div class="key-panel-lbl">⚿ &nbsp;Anthropic API Key</div>
+  <input type="password" class="key-inp" id="keyInp" placeholder="sk-ant-api03-…" spellcheck="false" autocomplete="off">
+  <div class="key-hint">
+    Saved locally in your browser. Only ever sent to <code style="color:var(--gold-d)">api.anthropic.com</code>.<br>
+    Get a key at <a href="https://console.anthropic.com/account/keys" target="_blank">console.anthropic.com</a>.
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════
+   DATA
+═══════════════════════════════════════════ */
+const GENRES = {
+  'Urban':['Hip-Hop','Rap','Trap','Drill','R&B','Soul','Neo-Soul','Funk','Afrobeats','Dancehall','Reggaeton','Grime'],
+  'Pop':['Pop','Indie Pop','Synth-Pop','Dream Pop','K-Pop','J-Pop','Electropop','Hyperpop','Bedroom Pop','Art Pop'],
+  'Rock':['Rock','Classic Rock','Alternative','Indie Rock','Post-Rock','Prog Rock','Psychedelic','Shoegaze','Grunge','Math Rock'],
+  'Metal':['Heavy Metal','Thrash Metal','Death Metal','Black Metal','Doom Metal','Nu-Metal','Industrial Metal','Gothic Metal','Power Metal','Sludge Metal'],
+  'Punk':['Punk','Pop Punk','Emo','Post-Punk','Hardcore','Ska Punk','Screamo','Emocore'],
+  'Country':['Country','Folk','Bluegrass','Americana','Country Rock','Celtic Folk','Singer-Songwriter','Outlaw Country'],
+  'Jazz/Blues':['Jazz','Blues','Gospel','Soul-Jazz','Bebop','Delta Blues','Neo-Soul Jazz','Smooth Jazz'],
+  'Electronic':['EDM','House','Techno','Trance','Drum & Bass','Dubstep','Garage','Ambient','Synthwave','Darkwave','Vaporwave','Industrial Electronic'],
+  'Xperimental':['Post-Rock','Noise','Avant-Garde','Spoken Word','Lofi','Chillwave','Art Punk','Witch House','Cloud Rap','Phonk']
+};
+
+const MOODS = [
+  'Dark','Uplifting','Melancholic','Aggressive','Romantic','Introspective',
+  'Rebellious','Epic','Ethereal','Gritty','Hopeful','Haunting',
+  'Euphoric','Raw','Defiant','Tender','Furious','Nostalgic',
+  'Surreal','Triumphant','Desperate','Serene','Bitter','Primal'
+];
+
+let genre = 'Hip-Hop';
+let moods = ['Dark'];
+let catKey = 'Urban';
+let rawLyrics = '';
+
+/* ═══════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════ */
+function init() {
+  buildCats(); buildGrid('Urban'); buildMoods();
+  setupSliders(); setupAdv();
+  document.getElementById('promptTA').addEventListener('input', () => {
+    document.getElementById('cntNum').textContent = document.getElementById('promptTA').value.length;
+  });
+  ['structSel','rhymeSel','perspSel','intSel'].forEach(id =>
+    document.getElementById(id).addEventListener('change', refreshChips));
+  refreshChips();
+
+  // API Key panel — load saved key
+  const saved = getApiKey();
+  document.getElementById('keyInp').value = saved;
+  updateKeyStatus(saved);
+
+  // Wire key input to save on type
+  document.getElementById('keyInp').addEventListener('input', function() {
+    const v = this.value.trim();
+    saveApiKey(v);
+    updateKeyStatus(v);
+  });
+
+  // Toggle key panel on button click (stop propagation so doc handler won't instantly close it)
+  document.getElementById('keyBtn').addEventListener('click', function(e) {
+    e.stopPropagation();
+    document.getElementById('keyPanel').classList.toggle('open');
+  });
+
+  // Stop clicks inside panel from bubbling to document (keeps panel open)
+  document.getElementById('keyPanel').addEventListener('click', function(e) {
+    e.stopPropagation();
+  });
+
+  // Click anywhere outside panel to close it
+  document.addEventListener('click', function() {
+    document.getElementById('keyPanel').classList.remove('open');
+  });
+}
+
+/* ═══════════════════════════════════════════
+   GENRE
+═══════════════════════════════════════════ */
+function buildCats() {
+  const el = document.getElementById('genreCats');
+  el.innerHTML = '';
+  Object.keys(GENRES).forEach(k => {
+    const b = document.createElement('button');
+    b.className = 'genre-cat' + (k === catKey ? ' act' : '');
+    b.textContent = k;
+    b.onclick = () => { catKey = k; buildCats(); buildGrid(k); };
+    el.appendChild(b);
+  });
+}
+
+function buildGrid(k) {
+  const el = document.getElementById('genreGrid');
+  el.innerHTML = '';
+  GENRES[k].forEach(g => {
+    const b = document.createElement('button');
+    b.className = 'gpill' + (g === genre ? ' sel' : '');
+    b.textContent = g;
+    b.onclick = () => { genre = g; buildGrid(k); refreshChips(); };
+    el.appendChild(b);
+  });
+}
+
+/* ═══════════════════════════════════════════
+   MOODS
+═══════════════════════════════════════════ */
+function buildMoods() {
+  const el = document.getElementById('moodGrid');
+  el.innerHTML = '';
+  MOODS.forEach(m => {
+    const b = document.createElement('button');
+    b.className = 'mpill' + (moods.includes(m) ? ' sel' : '');
+    b.textContent = m;
+    b.onclick = () => {
+      if (moods.includes(m)) { if (moods.length > 1) moods = moods.filter(x => x !== m); }
+      else { if (moods.length >= 4) moods.shift(); moods.push(m); }
+      buildMoods(); refreshChips();
+    };
+    el.appendChild(b);
+  });
+}
+
+/* ═══════════════════════════════════════════
+   SLIDERS
+═══════════════════════════════════════════ */
+function setupSliders() {
+  const bpmR = document.getElementById('bpmR');
+  bpmR.addEventListener('input', () => {
+    const v = +bpmR.value;
+    document.getElementById('bpmNum').textContent = v;
+    document.getElementById('bpmLbl').textContent = bpmLabel(v);
+    setSldBg(bpmR, 40, 220); refreshChips();
+  });
+  setSldBg(bpmR, 40, 220);
+
+  const tR = document.getElementById('tempR');
+  tR.addEventListener('input', () => {
+    document.getElementById('tempVal').textContent = (+tR.value).toFixed(2);
+    setSldBg(tR, 0.1, 1.0);
+  });
+  setSldBg(tR, 0.1, 1.0);
+
+  const tokR = document.getElementById('tokR');
+  tokR.addEventListener('input', () => {
+    document.getElementById('tokVal').textContent = tokR.value;
+    setSldBg(tokR, 500, 4000);
+  });
+  setSldBg(tokR, 500, 4000);
+}
+
+function setSldBg(el, mn, mx) {
+  const pct = ((el.value - mn) / (mx - mn)) * 100;
+  el.style.setProperty('--pct', pct + '%');
+}
+
+function bpmLabel(v) {
+  if (v < 60) return 'VERY SLOW';
+  if (v < 80) return 'SLOW';
+  if (v < 100) return 'MODERATE';
+  if (v < 120) return 'UPBEAT';
+  if (v < 140) return 'ENERGETIC';
+  if (v < 160) return 'FAST';
+  if (v < 185) return 'VERY FAST';
+  return 'EXTREME';
+}
+
+/* ═══════════════════════════════════════════
+   ADVANCED
+═══════════════════════════════════════════ */
+function setupAdv() {
+  document.getElementById('advToggle').onclick = () => {
+    const b = document.getElementById('advBody');
+    const c = document.getElementById('advChev');
+    b.classList.toggle('open');
+    c.classList.toggle('open');
+  };
+}
+
+/* ═══════════════════════════════════════════
+   CHIPS
+═══════════════════════════════════════════ */
+function refreshChips() {
+  document.getElementById('cGenre').textContent = genre;
+  document.getElementById('cBpm').textContent = document.getElementById('bpmR').value;
+  document.getElementById('cMood').textContent = moods.join(' · ');
+  const sm = {verse:'Verse',standard:'V·C·V·C',full:'V·C·V·C·B·C',extended:'Extended',epic:'Epic',free:'Free'};
+  document.getElementById('cStruct').textContent = sm[document.getElementById('structSel').value] || '—';
+  document.getElementById('cRhyme').textContent = document.getElementById('rhymeSel').value;
+  document.getElementById('cInt').textContent = document.getElementById('intSel').value.charAt(0).toUpperCase() + document.getElementById('intSel').value.slice(1);
+}
+
+/* ═══════════════════════════════════════════
+   SYSTEM PROMPT BUILDER
+═══════════════════════════════════════════ */
+function buildSystem(cfg) {
+  const structs = {
+    verse:'Verses only (no chorus)',
+    standard:'[Verse 1] → [Chorus] → [Verse 2] → [Chorus]',
+    full:'[Verse 1] → [Chorus] → [Verse 2] → [Chorus] → [Bridge] → [Chorus]',
+    extended:'[Verse 1] → [Chorus] → [Verse 2] → [Chorus] → [Bridge] → [Chorus] → [Outro]',
+    epic:'[Intro] → [Verse 1] → [Verse 2] → [Chorus] → [Verse 3] → [Chorus] → [Bridge] → [Chorus] → [Chorus] → [Outro]',
+    free:'Free-form — organic section breaks as needed'
+  };
+  const persp = {first:'1st person (I/We)',second:'2nd person (You)',third:'3rd person (He/She/They)',shifting:'Shifting perspective (cycles through all three)',omniscient:'Omniscient observer'};
+  const meta = {
+    literal:'Zero metaphor — direct, plain, declarative',
+    subtle:'Minimal metaphor — mostly literal, occasional understated image',
+    moderate:'Balanced — metaphor where it earns its place',
+    rich:'Heavily metaphorical — dense layers of symbolism and imagery',
+    abstract:'Surrealist — meaning carried primarily through image and association, not statement'
+  };
+  const bpmFeel = cfg.bpm < 65 ? 'slow, heavy, plodding — every syllable weighs a ton'
+    : cfg.bpm < 90 ? 'mid-low tempo, deliberate, contemplative'
+    : cfg.bpm < 115 ? 'mid tempo, grounded, steady pulse'
+    : cfg.bpm < 140 ? 'energetic, driving forward, adrenaline rising'
+    : cfg.bpm < 170 ? 'fast and relentless, no breathing room'
+    : 'extreme velocity, near-frantic, explosive, barely contained';
+
+  return `You are AURUM — the world's most sophisticated AI lyricist. You forge extraordinary lyrics that hit with genuine emotional and artistic power. You have mastered every genre, studied ten thousand artists, and write with the precision of a seasoned professional combined with the fearlessness of an outsider artist.
+
+═══ SESSION CONFIGURATION ═══
+Genre: ${cfg.genre}
+BPM: ${cfg.bpm} (${cfg.bpmLabel}) — feel: ${bpmFeel}
+Mood / Tone Blend: ${cfg.moods.join(' + ')}
+Song Structure: ${structs[cfg.structure]}
+Rhyme Scheme: ${cfg.rhyme}
+Perspective: ${persp[cfg.perspective]}
+Metaphor Density: ${meta[cfg.metaphor]}
+Language Intensity: ${cfg.intensity}
+Imagery Style: ${cfg.imagery}
+Flow Pattern: ${cfg.flow}
+Cultural Dialect: ${cfg.dialect}
+Output Length: ${cfg.length}
+Hook Emphasis: ${cfg.hook ? 'YES — the chorus/hook must be undeniable, earworm-level memorable' : 'Standard weight'}
+Ad-libs: ${cfg.adlibs ? 'YES — include genre-appropriate ad-libs in (parentheses)' : 'NO — clean lines only'}
+Phonetic Stress Guide: ${cfg.phon ? 'YES — append [STRESS: syl-LA-bles] after each verse' : 'NO'}
+Narrative Arc: ${cfg.story ? 'YES — build a beginning, middle, end within the song' : 'NO — mood-driven, atmospheric'}
+Callback Lines: ${cfg.callback ? 'YES — echo and evolve a key image or phrase from verse 1 later in the song' : 'NO'}
+Genre References: ${cfg.refs ? 'YES — include cultural references authentic to the genre' : 'NO'}
+
+═══ ABSOLUTE CRAFT DIRECTIVES ═══
+1. GENRE AUTHENTICITY — Write fully inside ${cfg.genre} conventions: vocabulary, cadence, subject matter, cultural grammar, production imagery, slang, and song logic. The lyrics should sound like they belong there.
+2. RHYME SCHEME FIDELITY — Strictly apply ${cfg.rhyme} throughout each section. Do not drift. Internal consistency is non-negotiable.
+3. ENERGY LOCK — The rhythm of the writing itself must feel like ${cfg.bpm} BPM. The syllable density, phrase length, and line breaks must breathe at that tempo.
+4. TONE SATURATION — Let ${cfg.moods.join(' and ')} permeate every image, every word choice, every structural decision. Not stated — embodied.
+5. NO GENERIC LINES — Every line must earn its place. Zero filler. Zero placeholder rhymes. Zero clichés unless weaponised with intent.
+6. IMAGERY PRECISION — The imagery style is ${cfg.imagery}. Every concrete image should carry weight beyond its literal meaning.
+7. EMOTIONAL TRUTH — Write like you lived it. The best lyrics feel confessed, not constructed.
+8. FORMATTING — Use section headers in square brackets exactly: [Intro], [Verse 1], [Pre-Chorus], [Chorus], [Verse 2], [Bridge], [Hook], [Outro], etc.
+9. LANGUAGE INTENSITY — ${cfg.intensity}. Do not water this down. Authentic to the genre and this setting.
+10. THE STANDARD — Not competent. Not acceptable. EXTRAORDINARY. Lyrics that make someone stop and replay the line.
+
+Output ONLY the lyrics. No preamble, no commentary, no explanations before or after — just the song.`;
+}
+
+/* ═══════════════════════════════════════════
+   GENERATE
+═══════════════════════════════════════════ */
+async function doGenerate() {
+  const prompt = document.getElementById('promptTA').value.trim();
+  if (!prompt) { toast('Write a prompt to forge your lyrics'); return; }
+
+  const apiKey = getApiKey();
+  if (!apiKey) {
+    openKeyPanel();
+    toast('Enter your Anthropic API key first');
+    return;
+  }
+
+  const btn = document.getElementById('genBtn');
+  const btnTxt = document.getElementById('btnTxt');
+  btn.disabled = true;
+  btnTxt.innerHTML = '<div class="wave"><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div></div>';
+  document.getElementById('outActions').style.display = 'none';
+  document.getElementById('statsRow').style.display = 'none';
+  showSkeleton();
+
+  try {
+    const cfg = getConfig();
+    const sys = buildSystem(cfg);
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: cfg.maxTok,
+        temperature: cfg.temp,
+        system: sys,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    if (!res.ok) {
+      let errMsg = `HTTP ${res.status}`;
+      try {
+        const errData = await res.json();
+        if (errData.error?.message) errMsg = errData.error.message;
+        else if (errData.error?.type) errMsg = errData.error.type;
+      } catch(_) {}
+      if (res.status === 401) errMsg = 'Invalid API key — check the key entered in the API KEY panel.';
+      throw new Error(errMsg);
+    }
+
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message || 'API error');
+
+    rawLyrics = data.content.map(b => b.text || '').join('');
+    renderLyrics(rawLyrics);
+
+  } catch (e) {
+    document.getElementById('outBody').innerHTML =
+      `<div style="padding:20px;border:1px solid var(--gold-xd);border-radius:3px;font-family:var(--fm);font-size:11px;color:var(--cr-mute);line-height:1.7;">
+        ✕ &nbsp;${(e.message || 'Generation failed.').replace(/</g,'&lt;')}
+      </div>`;
+  } finally {
+    btn.disabled = false;
+    btnTxt.innerHTML = '⚡ &nbsp; FORGE LYRICS';
+  }
+}
+
+/* ═══════════════════════════════════════════
+   CONFIG
+═══════════════════════════════════════════ */
+function getConfig() {
+  return {
+    genre,
+    bpm: +document.getElementById('bpmR').value,
+    bpmLabel: bpmLabel(+document.getElementById('bpmR').value),
+    moods: [...moods],
+    structure: document.getElementById('structSel').value,
+    rhyme: document.getElementById('rhymeSel').value,
+    perspective: document.getElementById('perspSel').value,
+    temp: +document.getElementById('tempR').value,
+    maxTok: +document.getElementById('tokR').value,
+    metaphor: document.getElementById('metaSel').value,
+    intensity: document.getElementById('intSel').value,
+    imagery: document.getElementById('imgSel').value,
+    length: document.getElementById('lenSel').value,
+    flow: document.getElementById('flowSel').value,
+    dialect: document.getElementById('dialSel').value,
+    hook: document.getElementById('hookT').checked,
+    adlibs: document.getElementById('adlibT').checked,
+    phon: document.getElementById('phonT').checked,
+    story: document.getElementById('storyT').checked,
+    callback: document.getElementById('callbT').checked,
+    refs: document.getElementById('refT').checked,
+  };
+}
+
+/* ═══════════════════════════════════════════
+   RENDER
+═══════════════════════════════════════════ */
+function showSkeleton() {
+  const ws = [88,70,78,55,82,65,90,60,75,85,50,72,80,63,70,88,58,76];
+  document.getElementById('outBody').innerHTML =
+    `<div class="skel">${ws.map(w => `<div class="skel-ln" style="width:${w}%"></div>`).join('')}</div>`;
+}
+
+function renderLyrics(text) {
+  const body = document.getElementById('outBody');
+
+  // Split on section markers, format each chunk
+  const parts = text.split(/(\[[^\]]+\])/g);
+  let html = '<div class="lyrics">';
+  parts.forEach(p => {
+    if (/^\[[^\]]+\]$/.test(p)) {
+      html += `<span class="sec-tag">${p.slice(1,-1)}</span>`;
+    } else {
+      // HTML-encode, preserve newlines
+      const enc = p.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      html += enc;
+    }
+  });
+  html += '</div>';
+  body.innerHTML = html;
+
+  // Actions
+  document.getElementById('outActions').style.display = 'flex';
+
+  // Stats
+  const noTags = text.replace(/\[[^\]]+\]/g,'').trim();
+  const words = noTags.split(/\s+/).filter(Boolean).length;
+  const lines = noTags.split('\n').filter(l => l.trim()).length;
+  const secs  = (text.match(/\[/g)||[]).length;
+  const dur   = (words / 130).toFixed(1);
+  document.getElementById('sWords').textContent = words;
+  document.getElementById('sLines').textContent = lines;
+  document.getElementById('sSecs').textContent  = secs;
+  document.getElementById('sDur').textContent   = `~${dur} min`;
+  document.getElementById('sRhyme').textContent  = document.getElementById('rhymeSel').value;
+  document.getElementById('statsRow').style.display = 'flex';
+}
+
+/* ═══════════════════════════════════════════
+   ACTIONS
+═══════════════════════════════════════════ */
+function copyLyrics() {
+  if (!rawLyrics) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(rawLyrics)
+      .then(() => toast('Lyrics copied to clipboard'))
+      .catch(() => fallbackCopy(rawLyrics));
+  } else {
+    fallbackCopy(rawLyrics);
+  }
+}
+
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try {
+    document.execCommand('copy');
+    toast('Lyrics copied to clipboard');
+  } catch(_) {
+    toast('Copy unavailable — select text manually');
+  }
+  document.body.removeChild(ta);
+}
+
+function dlLyrics() {
+  if (!rawLyrics) return;
+  const blob = new Blob([rawLyrics], {type:'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `aurum-${genre.toLowerCase().replace(/[^a-z0-9]/g,'-')}.txt`;
+  a.click();
+  toast('Lyrics saved as .txt');
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ═══════════════════════════════════════════
+   API KEY MANAGEMENT
+═══════════════════════════════════════════ */
+function getApiKey() {
+  try { return localStorage.getItem('aurum_key') || ''; } catch(_) { return ''; }
+}
+
+function saveApiKey(val) {
+  try { localStorage.setItem('aurum_key', val); } catch(_) {}
+}
+
+function openKeyPanel() {
+  document.getElementById('keyPanel').classList.add('open');
+}
+
+function updateKeyStatus(key) {
+  const dot = document.getElementById('keyDot');
+  const btn = document.getElementById('keyBtn');
+  if (key) { dot.classList.add('ok'); btn.classList.add('ready'); }
+  else      { dot.classList.remove('ok'); btn.classList.remove('ready'); }
+}
+
+/* ═══════════════════════════════════════════
+   KEYBOARD SHORTCUT
+═══════════════════════════════════════════ */
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') doGenerate();
+});
+
+/* ═══════════════════════════════════════════
+   WIRE BUTTON
+═══════════════════════════════════════════ */
+document.getElementById('genBtn').addEventListener('click', doGenerate);
+
+/* ═══════════════════════════════════════════
+   BOOT
+═══════════════════════════════════════════ */
+init();
+</script>
+</body>
+</html>
